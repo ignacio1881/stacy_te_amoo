@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Santuario Eterno: Stacy</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Playfair+Display:ital,wght@0,700;1,700&family=Quicksand:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        * { 
+            margin: 0; padding: 0; box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent;
+            user-select: none; -webkit-user-select: none;
+        }
+        
+        body, html { 
+            height: 100%; width: 100%; overflow: hidden;
+            font-family: 'Quicksand', sans-serif;
+            background: #1a0505;
+        }
+
+        .background-fixed {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #4a0404 0%, #1a0505 100%);
+            z-index: -2;
+        }
+
+        .falling-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: -1;
+        }
+
+        .iphone-frame {
+            position: relative; width: 100%; height: 100%;
+            display: flex; justify-content: center; align-items: center;
+            padding: 20px;
+        }
+
+        .glass-card {
+            background: rgba(40, 0, 0, 0.4); 
+            backdrop-filter: blur(25px) saturate(180%);
+            -webkit-backdrop-filter: blur(25px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 45px; 
+            width: 100%; max-width: 390px; height: 85vh;
+            display: flex; flex-direction: column;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.5);
+            overflow-y: auto; overflow-x: hidden;
+            position: relative; transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .glass-card::-webkit-scrollbar { display: none; }
+        .content { padding: 30px 20px; text-align: center; flex-grow: 1; }
+
+        h1 { font-family: 'Dancing Script', cursive; font-size: 2.8rem; color: #ff3e3e; margin-bottom: 20px; text-shadow: 0 0 15px rgba(255,62,62,0.4); }
+        
+        .btn-ios {
+            background: linear-gradient(135deg, #ff4b2b, #ff416c);
+            color: white; border: none; padding: 16px 35px;
+            border-radius: 20px; font-weight: 700; font-size: 1rem;
+            box-shadow: 0 10px 20px rgba(255, 65, 108, 0.3);
+            cursor: pointer; transition: 0.3s; margin-top: 20px;
+        }
+        .btn-ios:active { transform: scale(0.92); opacity: 0.9; }
+
+        .page { display: none; opacity: 0; transform: translateY(20px); transition: all 0.6s ease; }
+        .page.active { display: block; opacity: 1; transform: translateY(0); }
+
+        .grid-cartas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 25px 0; }
+        .fila-3 { grid-column: 1 / 5; display: flex; justify-content: center; gap: 10px; }
+        .sobre {
+            background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 18px; aspect-ratio: 1/1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; color: #ffb4b4; font-size: 0.65rem; font-weight: 700;
+        }
+
+        .heart-box { margin: 30px auto; width: 120px; }
+        .heart-svg { fill: #ff0000; filter: drop-shadow(0 0 20px #ff0000); animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+        .fast { animation: pulse 0.3s infinite !important; }
+
+        #vapor-wrap {
+            position: relative; width: 100%; height: 420px; border-radius: 30px; 
+            overflow: hidden; background: #000; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .vapor-text {
+            position: absolute; width: 100%; height: 100%; display: flex; align-items: center;
+            justify-content: center; padding: 25px; color: #ff4d4d; font-family: 'Dancing Script';
+            font-size: 1.45rem; line-height: 1.5; text-align: center; z-index: 1;
+        }
+        canvas { position: absolute; top: 0; left: 0; z-index: 5; touch-action: none; cursor: crosshair; }
+
+        .promise-row {
+            display: flex; align-items: center; gap: 12px; padding: 14px;
+            border-bottom: 1px solid rgba(255, 133, 162, 0.15); color: #ffebeb; text-align: left;
+        }
+        .pink-heart { color: #ff85a2; font-size: 1.2rem; }
+
+        #contenedor-pregunta { display: flex; flex-direction: column; align-items: center; gap: 20px; margin-top: 40px; }
+        #btn-si { transition: all 0.2s ease; z-index: 100; }
+        #btn-no { transition: all 0.2s ease; }
+
+        #final-stage {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 10000; display: none; flex-direction: column;
+            align-items: center; justify-content: center; opacity: 0; transition: 3.5s ease-in-out;
+        }
+        .stacy-divine {
+            font-family: 'Playfair Display', serif; font-size: 4.5rem; font-style: italic;
+            background: linear-gradient(to bottom, #fff 10%, #ffdf00 40%, #d4af37 90%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 40px rgba(212, 175, 55, 0.7));
+            z-index: 10; margin-bottom: 40px; text-align: center;
+        }
+        .final-scroll-text {
+            z-index: 10; color: #fff; font-size: 1.35rem; line-height: 2.2;
+            max-width: 85%; text-align: center; font-family: 'Dancing Script', cursive;
+            text-shadow: 0 0 20px rgba(255, 61, 108, 0.5);
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div class="background-fixed"></div>
+    <div class="falling-container" id="falling-elements"></div>
+
+    <div class="iphone-frame">
+        <div class="glass-card" id="main-card">
+            
+            <div id="p1" class="page active content">
+                <h1>Para Mi Princesa</h1>
+                <p style="color: #ffcccc; font-size: 1.1rem; font-style: italic; margin-top: 40px;">
+                    "No es necesario entregar para pedir, pero yo entregaría todo de mi solo para pedir que me des tu sonrisa más hermosa."
+                </p>
+                <button class="btn-ios" onclick="navegar('p1', 'p2')">Entrar al Santuario</button>
+            </div>
+
+            <div id="p2" class="page content">
+                <h1>11 Suspiros</h1>
+                <div class="grid-cartas">
+                    <div class="sobre" onclick="leer('Eternidad', 'Si el tiempo fuera un lienzo, pintaría cada segundo con tu mirada.')">✉️<br>Eternidad</div>
+                    <div class="sobre" onclick="leer('Tu Luz', 'En tu sonrisa encontré la paz que el mundo me negaba.')">✉️<br>Tu Luz</div>
+                    <div class="sobre" onclick="leer('Destino', 'Si tuviera que perderme, elegiría siempre volver a ti.')">✉️<br>Destino</div>
+                    <div class="sobre" onclick="leer('Esencia', 'Eres la magia que ocurre cuando el mundo calla.')">✉️<br>Esencia</div>
+                    <div class="sobre" onclick="leer('Refugio', 'Tus brazos son el único lugar donde me siento seguro.')">✉️<br>Refugio</div>
+                    <div class="sobre" onclick="leer('Sueño', 'Eres el sueño del que nunca quiero despertar.')">✉️<br>Sueño</div>
+                    <div class="sobre" onclick="leer('Promesa', 'Te prometo un amor que no conoce de finales.')">✉️<br>Promesa</div>
+                    <div class="sobre" onclick="leer('Cómplice', 'Gracias por ser mi mejor amiga y mi gran amor.')">✉️<br>Cómplice</div>
+                    <div class="fila-3">
+                        <div class="sobre" style="width: 22%" onclick="leer('Brillo', 'Ni todas las estrellas juntas brillan como tú.')">✉️<br>Brillo</div>
+                        <div class="sobre" style="width: 22%" onclick="leer('Hogar', 'Mi hogar no es un sitio, es donde estés tú.')">✉️<br>Hogar</div>
+                        <div class="sobre" style="width: 22%" onclick="leer('Siempre', 'Mi corazón late con tu nombre desde el 03 de enero.')">✉️<br>Siempre</div>
+                    </div>
+                </div>
+                <button class="btn-ios" onclick="navegar('p2', 'p3')">Latiendo por ti</button>
+            </div>
+
+            <div id="p3" class="page content">
+                <h1>Corazón Herido de Amor</h1>
+                <div class="heart-box" onclick="latirRapido()">
+                    <svg class="heart-svg" id="heart" viewBox="0 0 32 32">
+                        <path d="M16 28.5L14.1 26.8C7.3 20.6 2.8 16.5 2.8 11.5 2.8 7.4 6 4.2 10.1 4.2 12.4 4.2 14.6 5.3 16 7.1 17.4 5.3 19.6 4.2 21.9 4.2 26 4.2 29.2 7.4 29.2 11.5 29.2 16.5 24.7 20.6 17.9 26.8L16 28.5Z"/>
+                    </svg>
+                </div>
+                <div id="timer" style="color: #ff4d4d; font-size: 1.8rem; font-weight: 700;"></div>
+                <div id="frases-ios" style="margin-top: 20px; color: #ffb4b4; font-style: italic; min-height: 60px; font-size: 1.1rem;">"Eres mi primer pensamiento al despertar..."</div>
+                <button class="btn-ios" onclick="navegar('p3', 'p4')">Limpia mi alma</button>
+            </div>
+
+            <div id="p4" class="page content">
+                <h1>Limpia el vapor</h1>
+                <div id="vapor-wrap">
+                    <div class="vapor-text">
+                        "Te amo, Stacy eres la persona, no, no solo persona, eres el ser, el alma y sobre todo la unica y hermosa razón para que este sujeto intente llegar hacía lo imposible para cada día sorprender., a la dueña de mis risas, felicidad, la dueña de la perfección, la dueña de lo hermoso y precioso, te amo."
+                    </div>
+                    <canvas id="vaporCanvas"></canvas>
+                </div>
+                <button class="btn-ios" onclick="navegar('p4', 'p5')">Nuestra Flor</button>
+            </div>
+
+            <div id="p5" class="page content">
+                <h1>Cuidado Eterno</h1>
+                <div id="rosa-eterna" style="font-size: 7rem; margin: 20px 0; transition: 0.5s;">🌹</div>
+                <div id="rosa-msg" style="color: #ff85a2; font-style: italic; min-height: 45px; margin-bottom: 15px;">Toca la flor para darle amor...</div>
+                <button class="btn-ios" onclick="mimarFlor()">Dar Amor</button>
+                <button class="btn-ios" style="background:#444" onclick="navegar('p5', 'p7')">Pedir un Deseo</button>
+            </div>
+
+            <div id="p7" class="page content">
+                <h1>Altar de Deseos</h1>
+                <input type="text" id="wish" placeholder="Escribe tu sueño..." style="width: 90%; padding: 18px; border-radius: 20px; border: none; background: rgba(255,255,255,0.1); color: white; text-align: center; font-size: 1.1rem; outline: none; margin-top: 30px;">
+                <button class="btn-ios" onclick="elevarDeseo()">Enviar al Cielo</button>
+                <button class="btn-ios" style="background:#444" onclick="navegar('p7', 'p8')">Mis Promesas</button>
+            </div>
+
+            <div id="p8" class="page content">
+                <h1>50 Promesas Eternas</h1>
+                <div id="lista-p" style="height: 400px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 25px; margin-top: 15px;"></div>
+                <button class="btn-ios" onclick="navegar('p8', 'p-amas')">¿Me amas?</button>
+            </div>
+
+            <div id="p-amas" class="page content">
+                <h1>Pregunta Seria...</h1>
+                <p style="color: white; font-size: 1.5rem; margin-top: 30px;">¿Me amas, Stacy?</p>
+                <div id="contenedor-pregunta">
+                    <button id="btn-si" class="btn-ios" onclick="respuestaAmas()">SÍ</button>
+                    <button id="btn-no" class="btn-ios" style="background: #444;" onclick="crecerSi()">NO</button>
+                </div>
+                <p id="msg-sabia" style="display:none; color: #ff85a2; font-size: 1.5rem; font-family: 'Dancing Script'; margin-top: 30px;"></p>
+                <button id="btn-paz-go" class="btn-ios" style="display:none; background:#444" onclick="navegar('p-amas', 'p9')">Continuar</button>
+            </div>
+
+            <div id="p9" class="page content">
+                <h1>Silencio Profundo</h1>
+                <p id="msg-paz" style="opacity:0; transition: 3s; font-size: 2.2rem; color: #ff3e3e; font-family: 'Dancing Script'; margin-top: 100px;">"Donde mueren las palabras, nace lo nuestro."</p>
+                <button class="btn-ios" id="final-btn" style="display:none; margin-top: 50px;" onclick="navegar('p9', 'p10')">La Llave del Alma</button>
+            </div>
+
+            <div id="p10" class="page content">
+                <h1>El Sello del Destino</h1>
+                <div style="font-size: 7rem; cursor: pointer; filter: drop-shadow(0 0 30px #ff4b2b); margin-top: 50px;" onclick="elFinalAbsoluto()">🔑</div>
+                <p style="color: #ffcccc; margin-top: 30px;">Toca para abrir nuestro universo.</p>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="final-stage">
+        <canvas id="stars" class="star-field"></canvas>
+        <div class="stacy-divine">Stacy</div>
+        <div id="typewriter" class="final-scroll-text"></div>
+        <button class="btn-ios" style="background: white; color: black; z-index: 100; margin-top: 50px; font-size: 0.8rem;" onclick="location.reload()">Reiniciar Nuestra Eternidad</button>
+    </div>
+
+    <div id="blur-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); z-index:1000;" onclick="cerrar()"></div>
+    <div id="pop" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:85%; background:#fff; border-radius:35px; padding:35px; z-index:1001; text-align:center;">
+        <h2 id="popT" style="font-family:'Dancing Script'; color:#ff416c; font-size:2rem;"></h2>
+        <p id="popX" style="margin:20px 0; color:#444; font-style:italic; line-height:1.6;"></p>
+        <button class="btn-ios" onclick="cerrar()">Guardar en el corazón</button>
+    </div>
+
+    <script>
+        function navegar(actual, siguiente) {
+            const p1 = document.getElementById(actual);
+            const p2 = document.getElementById(siguiente);
+            p1.classList.remove('active');
+            setTimeout(() => {
+                p1.style.display = 'none';
+                p2.style.display = 'block';
+                setTimeout(() => p2.classList.add('active'), 50);
+                if(siguiente === 'p4') initVapor();
+                if(siguiente === 'p8') loadPromesas();
+                if(siguiente === 'p9') startPaz();
+            }, 600);
+        }
+
+        const start = new Date('2026-01-03T22:10:00');
+        setInterval(() => {
+            const now = new Date();
+            const d = Math.floor((now - start)/86400000);
+            const h = Math.floor(((now - start)%86400000)/3600000);
+            const m = Math.floor(((now - start)%3600000)/60000);
+            const s = Math.floor(((now - start)%60000)/1000);
+            document.getElementById('timer').innerHTML = `${d}d ${h}h ${m}m ${s}s`;
+        }, 1000);
+
+        const frasesCorazon = [
+            "Eres mi primer pensamiento al despertar.",
+            "En tus ojos veo mi destino completo.",
+            "Cada latido lleva tu nombre grabado a fuego.",
+            "Eres el regalo más hermoso que la vida me dio.",
+            "Mi lugar favorito es dentro de tus abrazos.",
+            "Amo cada detalle, cada risa y cada gesto tuyo.",
+            "Contigo el mundo es finalmente un lugar perfecto.",
+            "Eres mi calma en medio de cualquier tormenta."
+        ];
+        let fIdx = 0;
+        setInterval(() => {
+            const el = document.getElementById('frases-ios');
+            if(el) {
+                el.style.opacity = 0;
+                setTimeout(() => {
+                    fIdx = (fIdx + 1) % frasesCorazon.length;
+                    el.innerText = frasesCorazon[fIdx];
+                    el.style.opacity = 1;
+                }, 500);
+            }
+        }, 5000);
+
+        const msgsRosa = [
+            "¡Te amo con toda mi alma!", "Eres mi flor favorita del universo", 
+            "Tu brillo opaca a las estrellas", "Gracias por elegirme cada día", 
+            "Eres pura magia en mi vida", "Mi niña hermosa, dueña de mi ser",
+            "Tu sonrisa es mi motor diario", "Eres la perfección hecha mujer",
+            "A tu lado, todo es color de rosa", "Eres mi sueño hecho realidad",
+            "Elegiría amarte mil vidas más", "Eres mi tesoro más valioso"
+        ];
+        function mimarFlor() {
+            const r = document.getElementById('rosa-eterna');
+            const m = document.getElementById('rosa-msg');
+            r.style.transform = 'scale(1.4) rotate(20deg)';
+            m.innerText = msgsRosa[Math.floor(Math.random()*msgsRosa.length)];
+            setTimeout(() => { r.style.transform = 'scale(1)'; }, 500);
+        }
+
+        let scaleSi = 1;
+        function crecerSi() {
+            scaleSi += 0.5;
+            const si = document.getElementById('btn-si');
+            si.style.transform = `scale(${scaleSi})`;
+            if(scaleSi > 4.5) {
+                document.getElementById('btn-no').style.display = 'none';
+                si.style.position = 'fixed'; si.style.top = '0'; si.style.left = '0';
+                si.style.width = '100vw'; si.style.height = '100vh';
+                si.style.borderRadius = '0'; si.innerText = "SÍ, TE AMO";
+                respuestaAmas();
+            }
+        }
+
+        function respuestaAmas() {
+            document.getElementById('contenedor-pregunta').style.display = 'none';
+            const m = document.getElementById('msg-sabia');
+            m.innerText = "Ya sabía que shi, yo igual mi amor ❤️";
+            m.style.display = 'block';
+            document.getElementById('btn-paz-go').style.display = 'inline-block';
+        }
+
+        function initVapor() {
+            const c = document.getElementById('vaporCanvas');
+            const ctx = c.getContext('2d');
+            const wrap = document.getElementById('vapor-wrap');
+            c.width = wrap.offsetWidth;
+            c.height = wrap.offsetHeight;
+            ctx.fillStyle = "#e0e0e0"; 
+            ctx.fillRect(0,0,c.width,c.height);
+            ctx.globalCompositeOperation = 'destination-out';
+
+            const scratch = (e) => {
+                e.preventDefault();
+                const rect = c.getBoundingClientRect();
+                const touch = e.touches ? e.touches[0] : e;
+                const x = touch.clientX - rect.left;
+                const y = touch.clientY - rect.top;
+                ctx.beginPath();
+                ctx.arc(x, y, 40, 0, Math.PI * 2);
+                ctx.fill();
+            };
+            c.addEventListener('mousemove', scratch);
+            c.addEventListener('touchstart', scratch);
+            c.addEventListener('touchmove', scratch);
+        }
+
+        function elFinalAbsoluto() {
+            document.getElementById('main-card').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('main-card').style.display = 'none';
+                const f = document.getElementById('final-stage');
+                f.style.display = 'flex';
+                setTimeout(() => f.style.opacity = '1', 100);
+                
+                const msg = "Stacy, eres el amor que nunca creí merecer y la realidad que nunca quiero dejar de vivir. Desde aquel 3 de enero, cada segundo ha cobrado un sentido nuevo. Eres mi hogar, mi paz y mi mayor orgullo. No hay código que pueda explicar lo que siento, porque mi amor por ti trasciende cualquier lógica. Gracias por ser mi reina, mi compañera y mi todo. Te amo hoy, mañana y hasta el fin de los tiempos.";
+                let i = 0;
+                function type() {
+                    if(i < msg.length) {
+                        document.getElementById('typewriter').innerHTML += msg.charAt(i);
+                        i++; setTimeout(type, 70);
+                    }
+                }
+                setTimeout(type, 2000);
+                initStars();
+            }, 1000);
+        }
+
+        function initStars() {
+            const c = document.getElementById('stars');
+            const ctx = c.getContext('2d');
+            c.width = window.innerWidth; c.height = window.innerHeight;
+            const stars = [];
+            for(let i=0; i<180; i++) stars.push({x:Math.random()*c.width, y:Math.random()*c.height, size:Math.random()*2.5, s:Math.random()*0.8});
+            function anim() {
+                ctx.clearRect(0,0,c.width,c.height);
+                ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+                stars.forEach(st => {
+                    ctx.beginPath(); ctx.arc(st.x, st.y, st.size, 0, 7); ctx.fill();
+                    st.y -= st.s; if(st.y < 0) st.y = c.height;
+                });
+                requestAnimationFrame(anim);
+            }
+            anim();
+        }
+
+        function crearLluviaEterna() {
+            const container = document.getElementById('falling-elements');
+            const items = ['🌸', '❤️', '💖', '✨', '🌹'];
+            setInterval(() => {
+                const p = document.createElement('div');
+                p.innerHTML = items[Math.floor(Math.random() * items.length)];
+                p.style.cssText = `position:absolute; left:${Math.random()*100}%; top:-50px; font-size:${Math.random()*20+15}px; transition:9s linear; pointer-events:none; z-index:-1;`;
+                container.appendChild(p);
+                setTimeout(() => { 
+                    p.style.transform = `translate(${Math.random()*100-50}px, 110vh) rotate(${Math.random()*360}deg)`; 
+                    p.style.opacity = '0';
+                }, 100);
+                setTimeout(() => p.remove(), 9000);
+            }, 400);
+        }
+        crearLluviaEterna();
+
+        function leer(t,x){ document.getElementById('popT').innerText=t; document.getElementById('popX').innerText=x; document.getElementById('blur-overlay').style.display='block'; document.getElementById('pop').style.display='block'; }
+        function cerrar(){ document.getElementById('blur-overlay').style.display='none'; document.getElementById('pop').style.display='none'; }
+        function latirRapido(){ const h=document.getElementById('heart'); h.classList.add('fast'); setTimeout(()=>h.classList.remove('fast'),2000); }
+        function startPaz(){ setTimeout(()=>{ document.getElementById('msg-paz').style.opacity='1'; setTimeout(()=>{ document.getElementById('final-btn').style.display='inline-block'; },3000); },1500); }
+        function loadPromesas() {
+            const box = document.getElementById('lista-p');
+            if(box.children.length > 0) return;
+            const p = ["Cuidarte siempre", "Ser tu paz", "Amarte en las malas", "No soltar tu mano", "Escuchar tus sueños", "Darte lo mejor de mí", "Ser tu hogar", "Apoyar tus locuras", "Aprender de ti", "Ser tu cómplice", "Dormir abrazados", "Verte brillar", "Darte seguridad", "Ser tu mejor amigo", "Perdonar con amor", "Crecer a tu lado", "Besos de buenos días", "Cenas románticas", "Cuidar nuestra magia", "Nunca rendirme", "Ser tu refugio", "Darte flores", "Escuchar tu música", "Bailar contigo", "Mirarte con admiración", "Darte masajes", "Viajar juntos", "Ser tu apoyo", "Escribirte cartas", "Darte sorpresas", "Valorar tu sonrisa", "Ser tu luz", "Comer helado juntos", "Abrazos de oso", "Darte calma", "Hacer planes", "Soñar despiertos", "Ser tu mundo", "Darte prioridad", "Vivir por nosotros", "Amor eterno", "Lealtad absoluta", "Paciencia infinita", "Ternura diaria", "Ser tuyo por siempre", "No fallarte jamás", "Ver el atardecer juntos", "Ser tu hombro siempre", "Hacerte la más feliz", "Elegirte cada día"];
+            p.forEach(txt => {
+                const row = document.createElement('div');
+                row.className = 'promise-row';
+                row.innerHTML = `<span class="pink-heart">❤</span> ${txt}`;
+                box.appendChild(row);
+            });
+        }
+        function elevarDeseo(){ const w=document.getElementById('wish').value; if(!w) return; const d=document.createElement('div'); d.style.cssText=`position:fixed; left:40%; bottom:20%; color:gold; font-size:1.2rem; transition:5s; z-index:9999; pointer-events:none;`; d.innerText=w; document.body.appendChild(d); setTimeout(()=>{d.style.transform='translateY(-120vh) scale(2)'; d.style.opacity='0';},100); document.getElementById('wish').value=""; }
+    </script>
+</body>
+</html>
